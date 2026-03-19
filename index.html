@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="OpenClaw">
+<meta name="theme-color" content="#00ff00">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>OpenClaw Dashboard</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --green: #00ff00;
+    --green-dim: #00aa00;
+    --green-dark: #003300;
+    --red: #ff3333;
+    --yellow: #ffff00;
+    --bg: #000000;
+    --bg2: #050505;
+    --border: 1px solid #00ff00;
+    --glow: 0 0 8px #00ff00;
+    --glow-sm: 0 0 4px #00ff00;
+  }
+  body {
+    background: var(--bg);
+    color: var(--green);
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Scanline effect */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,255,0,0.015) 2px,
+      rgba(0,255,0,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* Layout */
+  .container { display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    border-right: var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 16px;
+    background: var(--bg2);
+  }
+  .sidebar-title {
+    font-size: 22px;
+    font-weight: bold;
+    text-transform: uppercase;
+    text-shadow: var(--glow);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .cursor {
+    display: inline-block;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .sidebar-subtitle {
+    color: var(--green-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    margin-bottom: 20px;
+  }
+  .divider {
+    border: none;
+    border-top: 1px solid var(--green-dark);
+    margin: 12px 0;
+  }
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    flex: 1;
+    border: var(--border);
+    padding: 8px;
+    text-align: center;
+  }
+  .stat-num {
+    font-size: 28px;
+    font-weight: bold;
+    text-shadow: var(--glow);
+    display: block;
+  }
+  .stat-label {
+    font-size: 9px;
+    color: var(--green-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Nav */
+  .nav { margin-bottom: 16px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 12px;
+    transition: all 0.1s;
+    border: 1px solid transparent;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { border-color: var(--green-dim); color: #fff; }
+  .nav-item.active {
+    background: var(--green);
+    color: #000;
+    border-color: var(--green);
+    text-shadow: none;
+    font-weight: bold;
+  }
+  .nav-item .arrow { font-size: 10px; }
+
+  /* Services */
+  .section-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--green-dim);
+    margin-bottom: 8px;
+  }
+  .service-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 12px;
+  }
+  .dot { font-size: 10px; }
+  .dot.online { color: var(--green); text-shadow: var(--glow-sm); }
+  .dot.offline { color: var(--red); }
+  .service-name { flex: 1; color: var(--green-dim); }
+  .service-status { font-size: 10px; text-transform: uppercase; }
+  .service-status.online { color: var(--green); }
+  .service-status.offline { color: var(--red); }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--green-dark);
+    font-size: 10px;
+    color: var(--green-dark);
+    font-style: italic;
+  }
+  .refresh-info {
+    font-size: 10px;
+    color: var(--green-dim);
+    margin-top: 8px;
+  }
+
+  /* MAIN */
+  .main {
+    flex: 1;
+    padding: 20px;
+    background:
+      linear-gradient(rgba(0,255,0,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,0,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .main-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: var(--border);
+  }
+  .main-title {
+    font-size: 16px;
+    text-transform: uppercase;
+    text-shadow: var(--glow-sm);
+    letter-spacing: 2px;
+  }
+  .timestamp {
+    font-size: 11px;
+    color: var(--green-dim);
+  }
+
+  /* Tabs */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Cards */
+  .cards-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .card {
+    border: var(--border);
+    padding: 14px;
+    background: var(--bg2);
+  }
+  .card-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--green-dim);
+    margin-bottom: 6px;
+  }
+  .card-value {
+    font-size: 24px;
+    font-weight: bold;
+    text-shadow: var(--glow-sm);
+    margin-bottom: 8px;
+  }
+  .card-sub { font-size: 10px; color: var(--green-dim); margin-bottom: 6px; }
+  .progress-bar {
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 0;
+    word-break: break-all;
+  }
+
+  /* Tables */
+  .section-header {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--green-dim);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--green-dark);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    font-size: 12px;
+  }
+  th {
+    text-align: left;
+    padding: 6px 10px;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--green-dim);
+    border-bottom: 1px solid var(--green-dark);
+  }
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #001100;
+    color: var(--green);
+  }
+  tr:hover td { background: #001a00; }
+  .status-ok { color: var(--green); text-shadow: var(--glow-sm); }
+  .status-err { color: var(--red); }
+  .status-idle { color: var(--yellow); }
+  .side-long { color: var(--green); }
+  .side-short { color: var(--red); }
+  .pnl-pos { color: var(--green); }
+  .pnl-neg { color: var(--red); }
+
+  .loading { color: var(--green-dim); font-size: 12px; padding: 20px; }
+  .error-msg { color: var(--red); font-size: 12px; padding: 20px; }
+
+  @media (max-width: 768px) {
+    .container { flex-direction: column; }
+    .sidebar { width: 100%; min-width: unset; border-right: none; border-bottom: var(--border); }
+    .cards-row { grid-template-columns: repeat(2, 1fr); }
+
+    /* Ẩn bảng Telegram trên mobile, hiện card thay thế */
+    .tg-table-wrap { display: none; }
+    .tg-card-list { display: flex !important; }
+
+    /* Table chung trên mobile: scroll ngang */
+    table { display: block; overflow-x: auto; white-space: nowrap; }
+    th, td { font-size: 11px; padding: 5px 7px; }
+
+    /* Status bar mobile */
+    .system-status-bar { flex-wrap: wrap; gap: 6px !important; }
+    .status-badge { font-size: 10px !important; padding: 4px 8px !important; }
+
+    /* Linux cron mobile */
+    .linux-cron-table table { display: block; overflow-x: auto; white-space: nowrap; }
+  }
+
+  /* ── Telegram Card (mobile) ── */
+  .tg-card-list {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .tg-card {
+    border: var(--border);
+    padding: 10px 12px;
+    background: var(--bg2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .tg-card-left { flex: 1; min-width: 0; }
+  .tg-card-label { font-size: 13px; font-weight: bold; color: var(--green); }
+  .tg-card-title { font-size: 10px; color: var(--green-dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tg-card-model { font-size: 10px; margin-top: 3px; }
+  .tg-card-right { text-align: right; flex-shrink: 0; }
+  .tg-card-members { font-size: 18px; font-weight: bold; text-shadow: var(--glow-sm); }
+  .tg-card-members-label { font-size: 9px; color: var(--green-dim); text-transform: uppercase; letter-spacing: 1px; }
+  .tg-card-status { font-size: 10px; margin-top: 4px; }
+
+  /* ── Alert Badge ── */
+  @keyframes badge-blink { 50% { opacity: 0.3; } }
+  #cron-badge {
+    display: inline-block;
+    background: #ff0000;
+    color: #000;
+    border-radius: 2px;
+    padding: 1px 5px;
+    font-size: 10px;
+    font-weight: bold;
+    margin-left: 4px;
+    animation: badge-blink 1s step-end infinite;
+    vertical-align: middle;
+  }
+  #cron-badge:empty { display: none; }
+
+  /* ── Model Config Tab ── */
+  .model-group-header {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    padding: 8px 10px 4px;
+    border-bottom: 1px solid var(--green-dark);
+    margin-bottom: 4px;
+  }
+  .model-haiku { color: #00aaff; }
+  .model-sonnet { color: #00ff00; }
+  .model-opus { color: #cc66ff; }
+  .model-gpt { color: #ffaa00; }
+  .model-gpt5 { color: #ff6600; }
+  .model-other { color: var(--green-dim); }
+
+  /* ── Cron Heatmap ── */
+  .heatmap-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 0;
+    font-size: 11px;
+  }
+  .heatmap-label {
+    width: 220px;
+    min-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--green-dim);
+    font-size: 10px;
+  }
+  .heatmap-dots { letter-spacing: 2px; }
+  .dot-ok { color: #00ff00; }
+  .dot-error { color: #ff3333; }
+  .dot-idle { color: #ffff00; }
+  .dot-unknown { color: #444; }
+
+  /* ── Sparkline ── */
+  .sparkline-box {
+    border: var(--border);
+    padding: 12px 16px;
+    background: var(--bg2);
+    margin-bottom: 20px;
+    font-family: 'Courier New', monospace;
+  }
+  .sparkline-chars {
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: var(--green);
+    text-shadow: var(--glow-sm);
+    word-break: break-all;
+    line-height: 1.4;
+  }
+  .sparkline-meta {
+    font-size: 10px;
+    color: var(--green-dim);
+    margin-top: 6px;
+  }
+
+  /* ── System Quick Status Bar ── */
+  .system-status-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border: 1px solid;
+    font-size: 11px;
+    font-family: 'Courier New', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: bold;
+  }
+  .status-badge.online {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(0,255,0,0.06);
+    box-shadow: var(--glow-sm);
+  }
+  .status-badge.offline {
+    border-color: var(--red);
+    color: var(--red);
+    background: rgba(255,51,51,0.06);
+  }
+
+  /* ── Linux Cron Section ── */
+  .linux-cron-section { margin-top: 8px; }
+
+  
+
+  /* ── Log Viewer ── */
+  .log-toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+  .log-btn {
+    background: transparent;
+    border: 1px solid var(--green-dim);
+    color: var(--green);
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.1s;
+  }
+  .log-btn:hover { background: var(--green); color: #000; }
+  .log-box {
+    background: #000;
+    border: var(--border);
+    padding: 12px;
+    height: 420px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .log-line { display: flex; gap: 6px; }
+  .log-prefix-web { color: #ffaa00; }
+  .log-prefix-dash { color: var(--green-dim); }
+  .log-text { color: #aaa; flex: 1; word-break: break-all; }
+  .log-text.is-error { color: #ff3333; }
+  .log-text.is-ok { color: #00ff00; }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-title">OPENCLAW<span class="cursor">_</span></div>
+    <div class="sidebar-subtitle" id="txt-subtitle">// TRẠNG THÁI HỆ THỐNG</div>
+
+        <div class="stats-row">
+      <div class="stat-box">
+        <span class="stat-num" id="stat-crons">--</span>
+        <span class="stat-label" id="txt-cron-label">TÁC VỤ CRON</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num" id="stat-services">--</span>
+        <span class="stat-label" id="txt-svc-label">DỊCH VỤ</span>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="nav">
+      <div class="nav-item active" onclick="switchTab('system', this)">
+        <span class="arrow">▶</span> <span data-i18n="nav-system">HỆ THỐNG</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('cron', this)">
+        <span class="arrow">▸</span> <span data-i18n="nav-cron">TÁC VỤ CRON</span> <span id="cron-badge"></span>
+      </div>
+      <div class="nav-item" onclick="switchTab('model', this)">
+        <span class="arrow">▸</span> <span data-i18n="nav-model">CẤU HÌNH MODEL</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('telegram', this)">
+        <span class="arrow">▸</span> TELEGRAM
+      </div>
+      <div class="nav-item" onclick="switchTab('logs', this)">
+        <span class="arrow">▸</span> <span data-i18n="nav-logs">NHẬT KÝ</span>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section-title" data-i18n="svc-title">// DỊCH VỤ</div>
+    <div id="services-list">
+      <div class="loading">Đang tải...</div>
+    </div>
+
+    <div class="refresh-info" id="refresh-info">Tự động làm mới: 60s</div>
+    <div class="sidebar-footer" id="txt-footer">Powered by OpenClaw ✨</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="main-header">
+      <div class="main-title" id="main-title">[GIÁM SÁT HỆ THỐNG]</div>
+      <div class="timestamp" id="last-updated">[Đang tải...]</div>
+    </div>
+
+    <!-- TAB: SYSTEM -->
+    <div class="tab-content active" id="tab-system">
+      <!-- Quick Status Bar -->
+      <div class="system-status-bar" id="system-status-bar">
+        <span class="status-badge offline" id="badge-website">🌐 Website</span>
+        <span class="status-badge offline" id="badge-openclaw">🤖 OpenClaw</span>
+        <span class="status-badge offline" id="badge-chrome">🖥 Chrome Relay</span>
+      </div>
+      <div class="cards-row" id="system-cards">
+        <div class="card"><div class="card-label">Đang tải...</div></div>
+      </div>
+    </div>
+
+    <!-- TAB: CRON -->
+    <div class="tab-content" id="tab-cron">
+      <div class="section-header">// <span data-i18n="cron-title">CRON JOB STATUS / TRẠNG THÁI CRON</span></div>
+      <table>
+        <thead>
+          <tr><th data-i18n="th-name">Tên</th><th data-i18n="th-schedule">Lịch chạy</th><th data-i18n="th-model">Model</th><th data-i18n="th-lastrun">Lần cuối</th><th data-i18n="th-status">Trạng thái</th></tr>
+        </thead>
+        <tbody id="cron-table"></tbody>
+      </table>
+
+      <!-- Heatmap -->
+      <div class="section-header">// <span data-i18n="heatmap-title">RUN HISTORY (24H) / LỊCH SỬ CHẠY (24H)</span></div>
+      <div id="cron-heatmap" style="margin-bottom:20px">
+        <div class="loading">Chưa có lịch sử chạy</div>
+      </div>
+
+      <!-- Linux Cron Section -->
+      <div class="linux-cron-section">
+        <div class="section-header">// LINUX CRON (CRONTAB)</div>
+        <table>
+          <thead>
+            <tr><th>Lệnh</th><th>Lịch chạy</th><th>Trạng thái</th></tr>
+          </thead>
+          <tbody id="linux-cron-table"></tbody>
+        </table>
+      </div>
+    </div>
+</div>
+    </div>
+
+    <!-- TAB: MODEL CONFIG -->
+    <div class="tab-content" id="tab-model">
+      <div class="section-header">// CẤU HÌNH MODEL — TÁC VỤ CRON</div>
+      <div id="model-config-table"></div>
+    </div>
+
+    <!-- TAB: TELEGRAM -->
+    <div class="tab-content" id="tab-telegram">
+      <div class="section-header">// NHÓM CHAT</div>
+      <div class="tg-table-wrap">
+        <table>
+          <thead>
+            <tr><th>Nhóm</th><th>Tiêu đề</th><th>Model</th><th style="text-align:right">Thành viên</th><th>Trạng thái</th></tr>
+          </thead>
+          <tbody id="tg-groups-table"></tbody>
+        </table>
+      </div>
+      <div class="tg-card-list" id="tg-groups-cards"></div>
+
+      <div class="section-header">// KÊNH (CHANNEL)</div>
+      <div class="tg-table-wrap">
+        <table>
+          <thead>
+            <tr><th>Kênh</th><th>Tiêu đề</th><th>Model</th><th style="text-align:right">Subscribers</th><th>Trạng thái</th></tr>
+          </thead>
+          <tbody id="tg-channels-table"></tbody>
+        </table>
+      </div>
+      <div class="tg-card-list" id="tg-channels-cards"></div>
+    </div>
+
+    <!-- TAB: LOGS -->
+    <div class="tab-content" id="tab-logs">
+      <div class="section-header">// <span data-i18n="logs-title">LIVE LOG VIEWER / XEM LOG TRỰC TIẾP</span></div>
+      <div class="log-toolbar">
+        <button class="log-btn" onclick="clearLogs()">[XÓA]</button>
+        <button class="log-btn" onclick="loadData()">[LÀM MỚI]</button>
+        <span style="font-size:10px;color:var(--green-dim)">Nguồn: LOG · WEB · DASH</span>
+      </div>
+      <div class="log-box" id="log-box">
+        <div class="loading">Đang tải nhật ký...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let refreshTimer = 60;
+let data = null;
+let currentLang = 'vi';
+
+// ── i18n ──
+const i18n = {
+  en: {
+    'nav-system': 'SYSTEM', 'nav-cron': 'TÁC VỤ CRON', 'nav-model': 'MODEL CFG', 'nav-logs': 'LOGS',
+    'svc-title': '// DỊCH VỤ', 'subtitle': '// TRẠNG THÁI HỆ THỐNG',
+    'cron-label': 'TÁC VỤ CRON', 'svc-label': 'DỊCH VỤ',
+    'footer': 'Wake up, Neo...<br>The Matrix has you.',
+    'refresh': 'Tự động làm mới: ',
+    // card labels
+    'cpu': 'CPU Usage', 'ram': 'RAM', 'disk': 'Disk', 'uptime': 'Uptime',
+    // table headers
+    'th-name': 'Name', 'th-schedule': 'Schedule', 'th-model': 'Model',
+    'th-lastrun': 'Last Run', 'th-status': 'Status',
+    'th-pnl': 'Unrealized PnL',
+    // section headers
+    'cron-title': 'CRON JOB STATUS',
+    'heatmap-title': 'RUN HISTORY (24H)',
+    'model-title': 'MODEL CONFIG — TÁC VỤ CRON',
+    'logs-title': 'LIVE LOG VIEWER',
+    'btn-clear': '[XÓA]', 'btn-refresh': '[LÀM MỚI]',
+    'log-sources': 'Nguồn: LOG · WEB · DASH',
+    'no-history': 'Không có lịch sử chạy trong 24h qua',
+    'system-nominal': 'SYSTEM NOMINAL',
+    'Mode',
+  },
+  vi: {
+    'nav-system': 'HỆ THỐNG', 'nav-cron': 'TÁC VỤ CRON', 'nav-model': 'CẤU HÌNH MODEL', 'nav-logs': 'NHẬT KÝ',
+    'svc-title': '// DỊCH VỤ', 'subtitle': '// TRẠNG THÁI HỆ THỐNG',
+    'cron-label': 'TÁC VỤ CRON', 'svc-label': 'DỊCH VỤ',
+    'footer': 'Powered by OpenClaw ✨',
+    'refresh': 'Tự động làm mới: ',
+    // card labels
+    'cpu': 'CPU', 'ram': 'RAM', 'disk': 'Ổ cứng', 'uptime': 'Thời gian hoạt động',
+    // table headers
+    'th-name': 'Tên', 'th-schedule': 'Lịch chạy', 'th-model': 'Model',
+    'th-lastrun': 'Lần cuối', 'th-status': 'Trạng thái',
+    'th-pnl': 'Lãi/lỗ',
+    // section headers
+    'cron-title': 'TRẠNG THÁI TÁC VỤ CRON',
+    'heatmap-title': 'LỊCH SỬ CHẠY (24H)',
+    'model-title': 'CẤU HÌNH MODEL — TÁC VỤ CRON',
+    'logs-title': 'XEM NHẬT KÝ TRỰC TIẾP',
+    'btn-clear': '[XÓA]', 'btn-refresh': '[LÀM MỚI]',
+    'log-sources': 'Nguồn: LOG · WEB · DASH',
+    'no-history': 'Không có lịch sử chạy trong 24h qua',
+    'system-nominal': 'HỆ THỐNG BÌNH THƯỜNG',
+    'Chế độ',
+  }
+};
+
+function t(key) {
+  return (i18n[currentLang] || i18n.en)[key] || key;
+}
+
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.remove('active');
+    n.querySelector('.arrow').textContent = '▸';
+  });
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+  el.querySelector('.arrow').textContent = '▶';
+  document.getElementById('main-title').textContent = '[' + name.toUpperCase() + ']';
+}
+
+// ── Feature 3: Cron History Heatmap ──
+function renderCronHeatmap(history, jobs) {
+  const container = document.getElementById('cron-heatmap');
+  if (!history || !history.length) {
+    container.innerHTML = '<div style="color:var(--green-dim);font-size:11px;padding:8px">Không có lịch sử chạy trong 24h qua</div>';
+    return;
+  }
+  const byJob = {};
+  history.forEach(h => {
+    if (!byJob[h.job_id]) byJob[h.job_id] = [];
+    byJob[h.job_id].push(h);
+  });
+  const jobNames = {};
+  if (jobs) jobs.forEach(j => { jobNames[j.id] = j.name; });
+  let html = '';
+  Object.entries(byJob).forEach(([jobId, runs]) => {
+    const label = jobNames[jobId] || jobId.slice(0, 20) + '…';
+    const dots = runs.map(r => {
+      const ts = new Date(r.ts * 1000).toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
+      let cls = 'dot-unknown';
+      if (r.status === 'ok' || r.status === 'success') cls = 'dot-ok';
+      else if (r.status === 'error' || r.status === 'failed') cls = 'dot-error';
+      else if (r.status === 'idle' || r.status === 'running') cls = 'dot-idle';
+      return `<span class="${cls}" title="${ts} [${r.status}] ${r.duration_ms ? r.duration_ms+'ms' : ''}">■</span>`;
+    }).join('');
+    html += `<div class="heatmap-row">
+      <span class="heatmap-label" title="${jobId}">${label}</span>
+      <span class="heatmap-dots">${dots}</span>
+    </div>`;
+  });
+  container.innerHTML = html || '<div style="color:var(--green-dim);font-size:11px;padding:8px">Chưa có lịch sử chạy</div>';
+}
+
+// ── Feature 2: Model Config Tab ──
+function renderModelConfig(jobs) {
+  const container = document.getElementById('model-config-table');
+  if (!jobs || !jobs.length) {
+    container.innerHTML = '<div class="loading">Chưa có tác vụ cron</div>';
+    return;
+  }
+  const groups = {};
+  jobs.forEach(j => {
+    const rawModel = (j.model || 'unknown').replace('claudible/', '').replace('openai-codex/', '').replace('google/', '').replace('claude-', '');
+    if (!groups[rawModel]) groups[rawModel] = [];
+    groups[rawModel].push(j);
+  });
+  function modelClass(m) {
+    if (m.includes('haiku')) return 'model-haiku';
+    if (m.includes('sonnet') || m.includes('opus')) return 'model-sonnet';
+    if (m.includes('gpt')) return 'model-gpt';
+    return 'model-other';
+  }
+  let html = '';
+  Object.entries(groups).forEach(([model, groupJobs]) => {
+    const cls = modelClass(model);
+    html += `<div class="model-group-header ${cls}">▶ ${model.toUpperCase()} (${groupJobs.length} jobs)</div>`;
+    html += `<table style="margin-bottom:12px">
+      <thead><tr><th>Job Name</th><th>Model</th><th>Status</th></tr></thead><tbody>`;
+    groupJobs.forEach(j => {
+      let sc = 'status-idle', sl = '● IDLE';
+      if (j.status === 'ok') { sc = 'status-ok'; sl = '● OK'; }
+      else if (j.status === 'error') { sc = 'status-err'; sl = '● ERR'; }
+      html += `<tr><td>${j.name}</td><td class="${cls}" style="font-size:11px">${model}</td><td class="${sc}">${sl}</td></tr>`;
+    });
+    html += '</tbody></table>';
+  });
+  container.innerHTML = html;
+}
+
+// ── Feature 1: renderCron with error badge ──
+function renderCron(jobs) {
+  const tbody = document.getElementById('cron-table');
+  if (!jobs || !jobs.length) { tbody.innerHTML = '<tr><td colspan="5" class="loading">Chưa có dữ liệu</td></tr>'; return; }
+  document.getElementById('stat-crons').textContent = jobs.length;
+
+  // Update error badge
+  const errCount = jobs.filter(j => j.status === 'error').length;
+  const badge = document.getElementById('cron-badge');
+  badge.textContent = errCount > 0 ? String(errCount) : '';
+
+  tbody.innerHTML = jobs.map(j => {
+    let sc = 'status-idle', sl = '● IDLE';
+    if (j.status === 'ok') { sc = 'status-ok'; sl = '● OK'; }
+    else if (j.status === 'error') { sc = 'status-err'; sl = '● ERR'; }
+    const model = (j.model || '--').replace('claudible/', '').replace('openai-codex/', '').replace('google/', '').replace('claude-', '');
+    return `<tr>
+      <td>${j.name}</td>
+      <td style="color:var(--green-dim);font-size:11px">${j.schedule||'--'}</td>
+      <td style="color:var(--green-dim);font-size:10px">${model}</td>
+      <td style="color:var(--green-dim)">${j.last_run||'--'}</td>
+      <td class="${sc}">${sl}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Linux Cron Renderer ──
+function renderLinuxCron(entries) {
+  const tbody = document.getElementById('linux-cron-table');
+  if (!tbody) return;
+  if (!entries || !entries.length) {
+    tbody.innerHTML = '<tr><td colspan="3" style="color:var(--green-dim)">Không có linux cron job</td></tr>';
+    return;
+  }
+  tbody.innerHTML = entries.map(line => {
+    if (typeof line !== 'string' || line.startsWith('Error')) {
+      return `<tr><td colspan="3" class="status-err">${line}</td></tr>`;
+    }
+    // Parse: first 5 space-separated tokens = schedule, rest = command
+    const parts = line.trim().split(/\s+/);
+    if (parts.length < 6) {
+      return `<tr><td colspan="3" style="color:var(--green-dim);font-size:11px">${line}</td></tr>`;
+    }
+    const schedule = parts.slice(0, 5).join(' ');
+    const command = parts.slice(5).join(' ');
+    const cmdShort = command.length > 60 ? command.slice(0, 57) + '…' : command;
+    return `<tr>
+      <td style="font-size:11px;color:var(--green)" title="${command.replace(/"/g,'&quot;')}">${cmdShort}</td>
+      <td style="color:var(--green-dim);font-size:10px;white-space:nowrap">${schedule}</td>
+      <td class="status-ok">● ACTIVE</td>
+    </tr>`;
+  }).join('');
+}
+
+function
+  if (!pos.length) { tbody.innerHTML = '<tr><td colspan="5" style="color:var(--green-dim)">Không có vị thế đang mở</td></tr>'; return; }
+  tbody.innerHTML = pos.map(p => {
+    const pnl = parseFloat(p.unrealized_pnl || 0);
+    const pc = pnl >= 0 ? 'pnl-pos' : 'pnl-neg';
+    const ps = pnl >= 0 ? '+' : '';
+    const sc = p.side === 'LONG' ? 'side-long' : 'side-short';
+    return `<tr>
+      <td>${p.symbol}</td>
+      <td class="${sc}">${p.side}</td>
+      <td>${p.size}</td>
+      <td>$${p.entry_price}</td>
+      <td class="${pc}">${ps}$${pnl.toFixed(4)}</td>
+    </tr>`;
+  }).join('');
+}
+
+
+function renderAll(d) {
+  data = d;
+  const ts = d.generated_at_vn || d.generated_at || '--';
+  document.getElementById('last-updated').textContent = '[' + ts + ']';
+  renderServices(d.services);
+  renderSystem(d);
+  renderCron(d.openclaw_cron);
+  renderCronHeatmap(d.cron_history, d.openclaw_cron);
+  renderLinuxCron(d.linux_cron);
+  renderModelConfig(d.openclaw_cron);
+  renderLogs(d.recent_logs);
+  renderTelegram(d.telegram);
+}
+
+function loadData(retries = 3) {
+  fetch('./status.json?t=' + Date.now())
+    .then(r => r.json())
+    .then(d => renderAll(d))
+    .catch(e => {
+      if (retries > 0) {
+        setTimeout(() => loadData(retries - 1), 2000);
+      } else {
+        document.getElementById('last-updated').textContent = '[ERROR: ' + e.message + ']';
+      }
+    });
+  refreshTimer = 60;
+}
+
+// Countdown
+setInterval(() => {
+  refreshTimer--;
+  document.getElementById('refresh-info').textContent = 'Tự động làm mới: ' + refreshTimer + 's';
+  if (refreshTimer <= 0) loadData();
+}, 1000);
+
+// Apply Vietnamese on startup
+document.addEventListener('DOMContentLoaded', function() { if(data) renderAll(data); });
+// Apply Vietnamese on startup
+document.addEventListener('DOMContentLoaded', function() { if(data) renderAll(data); });
+loadData();
+
+// Register Service Worker (PWA)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(r => console.log('SW registered:', r.scope))
+      .catch(e => console.log('SW error:', e));
+  });
+}
+</script>
+</body>
+</html>

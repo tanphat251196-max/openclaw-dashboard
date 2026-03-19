@@ -1,0 +1,27 @@
+{
+  "generated_at_vn": "2026-03-19 10:00 GMT+7",
+  "system": {
+    "cpu": {"percent": 12.5, "count": 4},
+    "ram": {"used_gb": 2.1, "total_gb": 16.0, "percent": 13.1},
+    "disk": {"used_gb": 45, "total_gb": 500, "percent": 9.0},
+    "uptime": "3d 4h 12m",
+    "hostname": "my-openclaw-host"
+  },
+  "services": {
+    "openclaw": {"running": true},
+    "chrome": {"running": true},
+    "website": {"online": true}
+  },
+  "openclaw_cron": [
+    {"id": "example-id-1", "name": "daily-task",     "schedule": "cron 0 7 * * * (exact)",   "next_run": "in 5h",  "last_run": "19h ago", "status": "ok",    "model": "claudible/claude-sonnet-4.6"},
+    {"id": "example-id-2", "name": "weekly-task",    "schedule": "cron 0 9 * * 1 (exact)",   "next_run": "in 2d",  "last_run": "5d ago",  "status": "ok",    "model": "claudible/claude-haiku-4.5"},
+    {"id": "example-id-3", "name": "hourly-monitor", "schedule": "cron 0 */2 * * * (exact)", "next_run": "in 1h",  "last_run": "1h ago",  "status": "error", "model": "claudible/claude-haiku-4.5"},
+    {"id": "example-id-4", "name": "nightly-backup", "schedule": "cron 0 2 * * * (exact)",   "next_run": "in 15h", "last_run": "9h ago",  "status": "ok",    "model": "claudible/claude-sonnet-4.6"}
+  ],
+  "cron_history": [],
+  "recent_logs": [
+    {"label": "DASH", "text": "✅ Dashboard status collected successfully"},
+    {"label": "DASH", "text": "[2026-03-19 10:00] System check OK"},
+    {"label": "DASH", "text": "[2026-03-19 09:00] Cron jobs: 4 total, 3 ok, 1 error"}
+  ]
+}
